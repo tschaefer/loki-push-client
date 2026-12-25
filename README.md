@@ -27,6 +27,7 @@ Flags:
   -h, --help                help for loki-pcli
       --labels strings      Loki entry labels
       --metadata strings    Loki entry structured metadata
+      --tenant-id string    Loki Tenant ID
   -v, --version             version for loki-push-client
 ```
 
@@ -36,24 +37,19 @@ Flags:
 Create a client with the Loki server's push api endpoint and optional labels.
 
 ```go
-    endpoint := "https://loki.example.com/loki/loki/api/v1/push"
-    labels := model.LabelSet{"host": "sparrow.example.com"})
-    client, err := NewLokiPushClient(endpoint, labels)
-    if err != nil {
-        return err
-    }
-    defer client.Close()
+endpoint := "https://loki.example.com/loki/loki/api/v1/push"
+labels := model.LabelSet{"host": "sparrow.example.com"})
+client, err := NewLokiPushClient(endpoint, labels)
+if err != nil {
+    return err
+}
+defer client.Close()
 ```
 
 For an immediate single-entry push, call `SendEntry`.
 
 ```go
-err = client.SendEntry(
-    time.Now(),
-    "service started",
-    nil,
-    nil,
-)
+err = client.SendEntry(time.Now(), "service started", nil, nil)
 ```
 
 For buffered pushes, start the background batcher and submit entries with
@@ -77,9 +73,23 @@ client.Close()
 goroutine themselves; it blocks until `Close` is called.
 
 The special label `__tenant_id__` is provided as Loki's `X-Scope-OrgID` header
-and is omitted from the stream labels. Single and buffered pushes use the same
-label and tenant handling.
+and is omitted from the stream labels. The tenant ID may also be set via client
+attribute `TenantID`. Single and buffered pushes use the same label and tenant
+handling.
 
+```go
+endpoint := "https://loki.example.com/loki/loki/api/v1/push"
+labels := model.LabelSet{"host": "sparrow.example.com"})
+client, err := NewLokiPushClient(endpoint, labels)
+if err != nil {
+    return err
+}
+defer client.Close()
+
+client.TenantID = "example.corp"
+
+err = client.SendEntry(time.Now(), "service started", nil, nil)
+```
 
 ## Contributing
 
