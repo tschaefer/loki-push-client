@@ -30,6 +30,7 @@ type LokiPushClient struct {
 	wg         sync.WaitGroup
 	mu         sync.Mutex
 	running    bool
+	TenantID   string
 }
 
 // NewLokiPushClientWithHttpClient creates a client for the Loki server push API endpoint with a custom HTTP client.
@@ -70,6 +71,14 @@ func (c *LokiPushClient) SendEntry(timestamp time.Time, line string, metadata pu
 	c.mu.Unlock()
 	defer c.wg.Done()
 
+	if c.TenantID != "" {
+		if labels == nil {
+			labels = model.LabelSet{}
+		}
+
+		labels[entry.LokiTenantKey] = model.LabelValue(c.TenantID)
+	}
+
 	lokiEntry := entry.Make(timestamp, line, metadata, c.labels.Merge(labels))
 
 	return entry.Send(lokiEntry, c.entrypoint, c.httpClient)
@@ -77,14 +86,22 @@ func (c *LokiPushClient) SendEntry(timestamp time.Time, line string, metadata pu
 
 // AddEntry queues an entry for the batcher. Start or Run must be called first.
 func (c *LokiPushClient) AddEntry(timestamp time.Time, line string, metadata push.LabelsAdapter, labels model.LabelSet) error {
-	lokiEntry := entry.Make(timestamp, line, metadata, c.labels.Merge(labels))
-
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	if !c.running {
 		return errors.New("loki push client is not running; call Start or Run before AddEntry")
 	}
+
+	if c.TenantID != "" {
+		if labels == nil {
+			labels = model.LabelSet{}
+		}
+
+		labels[entry.LokiTenantKey] = model.LabelValue(c.TenantID)
+	}
+
+	lokiEntry := entry.Make(timestamp, line, metadata, c.labels.Merge(labels))
 
 	c.entries <- lokiEntry
 

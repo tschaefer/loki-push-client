@@ -13,7 +13,7 @@ import (
 	"github.com/tschaefer/loki-push-client/internal/send"
 )
 
-const lokiTenantKey = "__tenant_id__"
+const LokiTenantKey = "__tenant_id__"
 
 type LokiEntry struct {
 	TenantID string
@@ -24,10 +24,10 @@ type LokiEntry struct {
 func Make(timestamp time.Time, line string, metadata push.LabelsAdapter, labels model.LabelSet) LokiEntry {
 	tenantID := ""
 
-	if value, ok := labels[lokiTenantKey]; ok {
+	if value, ok := labels[LokiTenantKey]; ok {
 		tenantID = string(value)
 		labels = labels.Clone()
-		delete(labels, lokiTenantKey)
+		delete(labels, LokiTenantKey)
 	}
 
 	return LokiEntry{

@@ -35,6 +35,7 @@ func init() {
 	cmd.CompletionOptions.SetDefaultShellCompDirective(cobra.ShellCompDirectiveNoFileComp)
 
 	cmd.Flags().String("entrypoint", "http://localhost:3100/loki/api/v1/push", "Loki API push entrypoint")
+	cmd.Flags().String("tenant-id", "", "Loki Tenant ID")
 	cmd.Flags().StringSlice("labels", nil, "Loki entry labels")
 	cmd.Flags().StringSlice("metadata", nil, "Loki entry structured metadata")
 	cmd.Flags().BoolP("version", "v", false, "version for loki-push-client")
@@ -57,6 +58,7 @@ func preRunCmd(cmd *cobra.Command, args []string) {
 
 func runCmd(cmd *cobra.Command, args []string) {
 	entrypoint, _ := cmd.Flags().GetString("entrypoint")
+	tenantID, _ := cmd.Flags().GetString("tenant-id")
 	labels, _ := cmd.Flags().GetStringSlice("labels")
 	metadata, _ := cmd.Flags().GetStringSlice("metadata")
 	logLine := args[0]
@@ -83,6 +85,10 @@ func runCmd(cmd *cobra.Command, args []string) {
 	}
 
 	client := client.NewLokiPushClient(entrypoint, effectiveLabels)
+	if tenantID != "" {
+		client.TenantID = tenantID
+	}
+
 	err := client.SendEntry(time.Now(), logLine, effectiveMetadata, nil)
 	cobra.CheckErr(err)
 }

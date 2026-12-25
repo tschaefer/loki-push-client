@@ -86,9 +86,10 @@ func clientSendEntryPushSingleLogRecord(t *testing.T) {
 
 	entrypoint := server.URL + "/loki/loki/api/v1/push"
 	client := NewLokiPushClient(entrypoint, model.LabelSet{"app": "test"})
+	client.TenantID = "tenant-a"
 	defer client.Close()
 
-	err := client.SendEntry(time.Unix(1, 0), "hello Loki", nil, model.LabelSet{"env": "prod", "__tenant_id__": "tenant-a"})
+	err := client.SendEntry(time.Unix(1, 0), "hello Loki", nil, model.LabelSet{"env": "prod"})
 	assert.NoError(t, err)
 	assert.Equal(t, int32(1), requests.Load())
 }
